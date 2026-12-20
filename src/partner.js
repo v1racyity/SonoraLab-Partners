@@ -4,7 +4,7 @@ const SUPABASE_KEY = "sb_publishable_4ArW6ENo7ew8Oocaiwx1Nw_aOh4VUhP";
 
 const db=createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=s=>document.querySelector(s);let company=null,member=null;
-const login=$("#login"),dashboard=$("#dashboard"),view=$("#view"),logout=$("#logout");
+const login=$("#login"),dashboard=$("#dashboard"),view=$("#view"),logout=$("#logout"),passwordSetup=$("#passwordSetup");
 function esc(v=""){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function statusLabel(s){return ({draft:"Черновик",submitted:"Отправлен",in_review:"На проверке",needs_changes:"Нужны изменения",approved:"Одобрен",delivered:"Доставлен",rejected:"Отклонён"})[s]||s}
 async function load(){
@@ -26,4 +26,8 @@ async function render(tab){
 $("#loginForm").onsubmit=async e=>{e.preventDefault();$("#loginError").textContent="";const {error}=await db.auth.signInWithPassword({email:$("#email").value,password:$("#password").value});if(error)$("#loginError").textContent=error.message;else await load();};
 logout.onclick=async()=>{await db.auth.signOut();location.reload();};
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>render(b.dataset.tab));
-const {data:session}=await db.auth.getSession();if(session.session)await load();
+const inviteLink=location.hash.includes("type=invite")||new URLSearchParams(location.search).get("type")==="invite";
+const {data:session}=await db.auth.getSession();
+if(session.session&&inviteLink){login.classList.add("hidden");passwordSetup.classList.remove("hidden");}
+else if(session.session)await load();
+$("#passwordForm").onsubmit=async e=>{e.preventDefault();$("#passwordError").textContent="";const p=$("#newPassword").value;if(p!==$("#confirmPassword").value){$("#passwordError").textContent="Пароли не совпадают.";return;}const {error}=await db.auth.updateUser({password:p});if(error){$("#passwordError").textContent=error.message;return;}history.replaceState(null,"",location.pathname);passwordSetup.classList.add("hidden");await load();};
