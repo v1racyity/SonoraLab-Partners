@@ -16,6 +16,17 @@ if(form){
   };
   const {error}=await db.from("partner_applications").insert(payload);
   if(error){status.textContent="Не удалось отправить заявку. Попробуйте позже или напишите labsonoradigital@gmail.com.";status.style.color="#b43e47";button.disabled=false;button.textContent="Повторить отправку ↗";return;}
-  form.reset();status.textContent="Заявка отправлена! Команда SonoraLab рассмотрит её и свяжется с вами по электронной почте.";status.style.color="#078f82";button.textContent="Заявка отправлена ✓";
+  let mailSent=false;
+  try{
+   const mailData=new FormData(form);
+   mailData.append("_subject","Новая заявка дистрибьютора — SonoraLab");
+   mailData.append("_template","table");
+   const mailResponse=await fetch("https://formsubmit.co/ajax/labsonoradigital@gmail.com",{method:"POST",headers:{Accept:"application/json"},body:mailData});
+   mailSent=mailResponse.ok;
+  }catch(_err){mailSent=false;}
+  form.reset();
+  status.textContent=mailSent?"Заявка отправлена и уведомление доставлено на почту SonoraLab.":"Заявка сохранена в кабинете администратора. Уведомление на почту не подтвердилось.";
+  status.style.color=mailSent?"#078f82":"#a66a12";
+  button.textContent="Заявка отправлена ✓";
  });
 }
